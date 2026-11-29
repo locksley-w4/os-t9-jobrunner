@@ -1,38 +1,38 @@
 ### Message formats:
 ## Client-Server
 # 1. SUBMIT
-Request: SUBMIT [timeout=%d in seconds] [optional priority=%d, 0 if not provided] -- cmd\n
+Request: SUBMIT "[cmd]" [timeout=%d in seconds] [optional priority=%d, 0 if not provided]\n
 timeout >= 1
 priority 0-9
-Response: [jobID=%d]\n
+Response: [jobID=%s]\n
 
 # 2. STATUS
-Request: STATUS [jobID=%d]\n
+Request: STATUS [jobID=%s]\n
 Possible Responses: 
-    QUEUED\n
-    RUNNING\n
-    DONE [exitCode=%d]\n
-    KILLED [reason=%s]\n
-    CANCELLED\n
+    [JOB_ID] QUEUED\n
+    [JOB_ID] RUNNING\n
+    [JOB_ID] DONE [exitCode=%d]\n
+    [JOB_ID] KILLED [reason=%s]\n
+    [JOB_ID] CANCELLED\n
 
 # 3. CANCEL
-Request: CANCEL [jobID=%d]\n
+Request: CANCEL [jobID=%s]\n
 Possible Response:
-    CANCELLED\n
-    ALREADY FINISHED\n
+    [JOB_ID] CANCELLED\n
+    [JOB_ID] ALREADY FINISHED\n
 
 # 4. FETCH
-Request: FETCH [jobID=%d]\n
+Request: FETCH [jobID=%s]\n
 Response:
 1) if the job has already finished
     READY [int response-length]\n(everything the job printed to STDOUT/STDERR). 
     **Max 64KiB**. Server checks and trims before sending. Prints to user without the length prefix.
 
 2) if not finished yet
-    NOTREADY\n
+    \n
 Client sees empty message and prints locally:
 STDOUT: (nothing)
-STDERR: {TEAM-PREFIX}-{JOB-ID} NOT FINISHED
+STDERR: {JOB-ID} NOT FINISHED
 
 
 # 5. Any other unknown command, non existent job id or incorrect team prefix.
@@ -87,7 +87,7 @@ Server: ERR UNKNOWN_COMMAND
 Client: STATUS
 Server: ERR MISSING_ARGUMENT
 
-Client: SUBMIT abc 15 sleep 10
+Client: SUBMIT "sleep 10" 0 0
 Server: ERR INVALID_TIMEOUT
 
 Client: STATUS T12-999
