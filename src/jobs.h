@@ -10,12 +10,13 @@ typedef enum
     DONE,
     TIMEOUT,
     SIGNAL,
-    CANCELLED
+    CANCELLED,
+    UNKNOWN = -1
 } JobState;
 
 typedef struct
 {
-    int id;
+    char id[JOB_ID_LEN];
     char command[MAX_LINE];
     int timeout;
     int priority;
@@ -24,25 +25,25 @@ typedef struct
     int exit_code;
 } Job;
 
-// creates a new job, assigns a globally unique ID, and stores its details
-// returns the assigned job ID, or -1 on failure
-int jobs_create(const char *command, int timeout, int priority);
+// Creates a new job, writes its globally unique ID into id_out, and stores its details.
+// Returns 0 on success, or -1 on failure.
+int jobs_create(const char *command, int timeout, int priority, char id_out[JOB_ID_LEN]);
 
 // returns a pointer to the job with the given ID, NULL if not found
-Job *jobs_find(int job_id);
+Job *jobs_find(const char job_id[JOB_ID_LEN]);
 
 // updates the job state through one centralized function
-void jobs_set_state(int job_id, JobState state);
+void jobs_set_state(const char job_id[JOB_ID_LEN], JobState state);
 
 // stores the result of a completed job (exit code, output, etc.)
-void jobs_set_result(int job_id, JobState state, int code,
+void jobs_set_result(const char job_id[JOB_ID_LEN], JobState state, int code,
                      const char *output, int output_len);
 
 // checks whether a job exists
-int jobs_exists(int job_id);
+int jobs_exists(const char job_id[JOB_ID_LEN]);
 
 // returns the current state of a job
-JobState jobs_get_state(int job_id);
+JobState jobs_get_state(const char job_id[JOB_ID_LEN]);
 
 // returns job's priority, -1 on error/nonexisting job
-int get_job_priority(int job_id);
+int get_job_priority(const char job_id[JOB_ID_LEN]);

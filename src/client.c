@@ -99,12 +99,14 @@ void handle_submit(int argc, char *argv[])
     int message_size = snprintf(message, MAX_LINE, FMT_SUBMIT, argv[4], timeout, priority);
 
     int c = client_connect(host_address, host_port);
-    write(c, message, message_size);
+    write_all(c, message, message_size);
 
-    char response[32]; // jobID
+    char response[JOB_ID_LEN]; // jobID
 
+    
     size_t n = read_line(c, response, sizeof(response));
-
+    
+    // TODO - add ERR handlers
     if (!n)
     {
         printf("Server disconnected\n");
@@ -125,7 +127,7 @@ void handle_status(int argc, char *argv[])
     int message_size = snprintf(message, MAX_LINE, FMT_STATUS, argv[4]);
 
     int c = client_connect(host_address, host_port);
-    write(c, message, message_size);
+    write_all(c, message, message_size);
 
     char response[128];
 
@@ -151,7 +153,7 @@ void handle_cancel(int argc, char *argv[])
     int message_size = snprintf(message, MAX_LINE, FMT_CANCEL, argv[4]);
 
     int c = client_connect(host_address, host_port);
-    write(c, message, message_size);
+    write_all(c, message, message_size);
 
     char response[128];
 
@@ -222,7 +224,8 @@ void handle_fetch(int argc, char *argv[])
     {
         read_length += n;
         printf("%s", output_buffer);
-        if(read_length >= output_length) break;
+        if (read_length >= output_length)
+            break;
     }
 
     if (read_length < output_length)

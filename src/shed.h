@@ -4,7 +4,7 @@
 // implement requested interfaces and add whatever you need
 
 // adds job to queue, get job details from jobs table
-void shed_enqueue(int job_id);
+void shed_enqueue(const char id_out[JOB_ID_LEN]);
 
 // returns pair of next job to be run and on which worker, NULL if no such
 WorkerJobPair shed_next();
