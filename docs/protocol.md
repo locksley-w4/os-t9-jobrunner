@@ -50,13 +50,12 @@ Client compares size prefix against actual received message size. On mismatch, f
 
 ## Server-Worker
 
-# 1 HELLO <K>
+# 1 HELLO <K>\n
 HELLO <K>   --  worker sends to server, server accepts this new worker
 K - Worker runs at most K jobs at once.
 
-# 2 CANCEL <JobID>  
+# 2 CANCEL <JobID>\n
 CANCEL <JobID>   --  server tells worker to cancel a job
-K - Worker runs at most K jobs at once.
 
 # 3 JOB <id> <timeout> <priority> <command>\n
 JOB <id> <timeout> <priority> <command>\n -- server->worker -- worker accepts and executes and reports
@@ -74,7 +73,7 @@ e.g:
 - REPORT <id> SIGNAL <n>
 - REPORT <id> CANCELLED 0
 
-# 5 BYE
+# 5 BYE\n
 BYE -- worker -> server -- worker is gone, remove it from scheduling, close all its connections.
 
 
@@ -95,6 +94,9 @@ Server: ERR JOB_NOT_FOUND
 
 Client: CANCEL T12-1
 Server: ERR CANNOT_CANCEL
+
+Client: Any incorrect command usage
+Server: ERR BAD_REQUEST
 
 # Server-Worker
 1) Malformed job message - ERR INVALID_JOB
