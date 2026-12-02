@@ -1,15 +1,18 @@
+#ifndef COMMON_H
+#define COMMON_H
+
 #include <stdbool.h>
 #include <sys/wait.h>
-#include "thread.h"  
+#include "thread.h"
+#include <unistd.h>
+
 
 #define TEAM_PREFIX "T9"
 #define JOB_ID_LEN 8
 
-pthread_mutex_t key = PTHREAD_MUTEX_INITIALIZER;
-
 typedef struct {
-    char id_out[JOB_ID_LEN];
-    int worker_id;
+    char job_id[JOB_ID_LEN];
+    int worker_fd;
 } WorkerJobPair;
 
 #define MAX_LINE 1024
@@ -20,6 +23,8 @@ typedef struct {
 #define FMT_STATUS "STATUS %s\n"
 #define FMT_CANCEL "CANCEL %s\n"
 #define FMT_FETCH "FETCH %s\n"
+
+#define FMT_WORKER_JOB "JOB %s %d %d %s\n"
 
 bool validate_submit(int timeout, int priority) {
     if(timeout < 0 || priority < 0 || priority > 9) return false;
@@ -47,3 +52,5 @@ int read_all(int fd, char *buf, int len) {
     }
     return 0;
 }
+
+#endif

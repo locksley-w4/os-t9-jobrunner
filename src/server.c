@@ -1,12 +1,9 @@
-#include "common.h"
-#include "shed.h"
-#include "jobs.h"
+#include "shed.c"
+#include "jobs.c"
 #include <stdio.h>
 #include <stdlib.h>
-#include <signal.h>
 #include <unistd.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <stdbool.h>
 #include "net.h"
 
@@ -46,6 +43,25 @@ int main(int argc, char *argv[])
         // }
         servers[i] = thread_start(serve, L);
     }
+
+    while (true)
+    {
+        WorkerJobPair p = shed_next();
+        char message[MAX_LINE];
+        Job *j = jobs_find(p.job_id);
+        snprintf(message, MAX_LINE, FMT_WORKER_JOB, p.job_id, j->timeout, j->priority, j->command);
+        int success = write_all(p.worker_fd, message, strlen(message)) == 0;
+
+        if (!success)
+        {
+            // handle "job submission to worker" failure, update free_workers, queued_jobs
+            continue;
+        }
+        JobState current_job = RUNNING;
+        jobs_set_state(p.job_id, current_job);
+
+    }
+
     for (int i = 0; i < POOL; i++)
     {
         thread_join(servers[i]);
@@ -65,7 +81,7 @@ void serve(int L)
         int c = server_accept(L);
         char header_buf[MAX_LINE];
         read_line(c, header_buf, sizeof(header_buf));
-        
+
         // client handlers
         if (strncmp(header_buf, "SUBMIT", 6) == 0)
             handle_submit(c, header_buf);
@@ -98,7 +114,7 @@ int handle_submit(int c, const char req_buf[])
 
     jobs_create(command, timeout, priority, new_job_id);
     shed_enqueue(new_job_id);
-    // TODO 
+    // TODO
     return 1;
 };
 

@@ -23,6 +23,7 @@ typedef struct
     char output[MAX_OUTPUT];
     JobState state;
     int exit_code;
+    int worker_fd; // which worker has taken this job
 } Job;
 
 // Creates a new job, writes its globally unique ID into id_out, and stores its details.
