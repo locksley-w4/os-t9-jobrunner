@@ -19,7 +19,7 @@ typedef struct {
 
 #define MAX_OUTPUT (64 * 1024)
 
-#define FMT_SUBMIT "SUBMIT %s %d %d\n"
+#define FMT_SUBMIT "SUBMIT \"%s\" %d %d\n"
 #define FMT_STATUS "STATUS %s\n"
 #define FMT_CANCEL "CANCEL %s\n"
 #define FMT_FETCH "FETCH %s\n"

@@ -1,3 +1,5 @@
+#ifndef SHED_H
+#define SHED_H
 #include "common.h"
 
 // TODO(Isfandiyor) -- full implementation of job queue and dispatcher that chooses workers
@@ -21,3 +23,5 @@ void shed_worker_job_finished(int worker_fd);
 // removes the worker, remove worker's free workers' count from free_workers
 void shed_worker_remove(int worker_fd);
 
+
+#endif

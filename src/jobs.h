@@ -1,3 +1,6 @@
+#ifndef JOBS_H
+#define JOBS_H
+
 #include "common.h"
 
 // TODO(Feruzbek) -- full implementation of job table and state management
@@ -48,3 +51,5 @@ JobState jobs_get_state(const char job_id[JOB_ID_LEN]);
 
 // returns job's priority, -1 on error/nonexisting job
 int get_job_priority(const char job_id[JOB_ID_LEN]);
+
+#endif

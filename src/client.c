@@ -40,7 +40,7 @@ int main(int argc, char *argv[])
     }
     else if (strcmp(action, "status") == 0)
     {
-        if (argc != 2)
+        if (argc != 5)
         {
             printf(STATUS_USAGE_ERROR_MSG, argv[0]);
             return 1;
@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
     }
     else if (strcmp(action, "cancel") == 0)
     {
-        if (argc != 2)
+        if (argc != 5)
         {
             printf(CANCEL_USAGE_ERROR_MSG, argv[0]);
             return 1;
@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
     }
     else if (strcmp(action, "fetch") == 0)
     {
-        if (argc != 2)
+        if (argc != 5)
         {
             printf(FETCH_USAGE_ERROR_MSG, argv[0]);
             return 1;
@@ -97,15 +97,19 @@ void handle_submit(int argc, char *argv[])
 
     // for writing formatted string to buffer
     int message_size = snprintf(message, MAX_LINE, FMT_SUBMIT, argv[4], timeout, priority);
+    if (message_size < 0 || message_size > MAX_LINE)
+    {
+        printf("Message is too long, aborting..\n");
+        exit(1);
+    }
 
     int c = client_connect(host_address, host_port);
     write_all(c, message, message_size);
 
-    char response[JOB_ID_LEN]; // jobID
+    char response[32]; // jobID or error message
 
-    
     size_t n = read_line(c, response, sizeof(response));
-    
+
     // TODO - add ERR handlers
     if (!n)
     {
@@ -186,7 +190,6 @@ void handle_fetch(int argc, char *argv[])
     write_all(c, message, message_size);
 
     char response_header[128];
-
     size_t n = read_line(c, response_header, sizeof(response_header));
 
     if (!n)
@@ -196,7 +199,6 @@ void handle_fetch(int argc, char *argv[])
     }
 
     int is_ready = strncmp(response_header, "READY", 5) == 0;
-
     if (!is_ready)
     {
         fprintf(stderr, "%s NOT FINISHED", argv[4]);
@@ -204,7 +206,6 @@ void handle_fetch(int argc, char *argv[])
     }
 
     int output_length;
-
     if (sscanf(response_header, "READY %d", &output_length) != 1)
     {
         printf("Unexpected response: %s\n", response_header);
@@ -220,12 +221,19 @@ void handle_fetch(int argc, char *argv[])
     char output_buffer[4096]; // read by 4 KiB chunks, not 4 KiB in total
     int read_length = 0;
 
-    while ((n = read(c, output_buffer, sizeof(output_buffer))) > 0)
+    while (read_length < output_length)
     {
-        read_length += n;
-        printf("%s", output_buffer);
-        if (read_length >= output_length)
+        size_t to_read = sizeof(output_buffer);
+        if ((output_length - read_length) < to_read)
+        {
+            to_read = output_length - read_length;
+        }
+        ssize_t bytes = read(c, output_buffer, to_read);
+        if (bytes <= 0)
             break;
+        write(STDOUT_FILENO, output_buffer, bytes);
+
+        read_length += bytes;
     }
 
     if (read_length < output_length)

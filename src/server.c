@@ -1,9 +1,10 @@
-#include "shed.c"
-#include "jobs.c"
+#include "shed.h"
+#include "jobs.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <signal.h>
 #include <stdbool.h>
 #include "net.h"
 
@@ -21,6 +22,13 @@ int handle_fetch(int c, const char req_buf[]);
 
 int main(int argc, char *argv[])
 {
+    struct sigaction sa;
+    sa.sa_handler = SIG_IGN;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    sigaction(SIGPIPE, &sa, NULL);
+
+    int shutdown = 0;
     if (argc < 2)
     {
         printf(USAGE_ERROR_MSG, argv[0]);
@@ -44,22 +52,22 @@ int main(int argc, char *argv[])
         servers[i] = thread_start(serve, L);
     }
 
-    while (true)
+    while (!shutdown)
     {
         WorkerJobPair p = shed_next();
-        char message[MAX_LINE];
         Job *j = jobs_find(p.job_id);
-        snprintf(message, MAX_LINE, FMT_WORKER_JOB, p.job_id, j->timeout, j->priority, j->command);
-        int success = write_all(p.worker_fd, message, strlen(message)) == 0;
+        if (j == NULL)
+            continue;
 
-        if (!success)
+        char message[MAX_LINE];
+        snprintf(message, MAX_LINE, FMT_WORKER_JOB, p.job_id, j->timeout, j->priority, j->command);
+        jobs_set_state(p.job_id, RUNNING);
+
+        if (write_all(p.worker_fd, message, strlen(message)) != 0)
         {
-            // handle "job submission to worker" failure, update free_workers, queued_jobs
+            jobs_set_state(p.job_id, QUEUED);
             continue;
         }
-        JobState current_job = RUNNING;
-        jobs_set_state(p.job_id, current_job);
-
     }
 
     for (int i = 0; i < POOL; i++)
@@ -67,10 +75,6 @@ int main(int argc, char *argv[])
         thread_join(servers[i]);
     }
     close(L);
-    // while (wait(NULL) > 0)
-    // {
-    // } /* the parent only waits */
-
     return 0;
 }
 
@@ -103,7 +107,7 @@ int handle_submit(int c, const char req_buf[])
 {
     char command[1024];
     int timeout, priority;
-    char request_fmt[] = "SUBMIT \"%1023[^\"]\" %d %d";
+    char request_fmt[] = "SUBMIT \"%1000[^\"]\" %d %d";
 
     if (sscanf(req_buf, request_fmt, command, &timeout, &priority) < 3)
     {
@@ -112,14 +116,81 @@ int handle_submit(int c, const char req_buf[])
     }
     char new_job_id[JOB_ID_LEN];
 
-    jobs_create(command, timeout, priority, new_job_id);
+    if (jobs_create(command, timeout, priority, new_job_id) < 0)
+    {
+        write_all(c, "ERR INTERNAL\n", 13);
+        return 0;
+    }
     shed_enqueue(new_job_id);
-    // TODO
+    char resp[JOB_ID_LEN + 2];
+    snprintf(resp, sizeof(resp), "%s\n", new_job_id);
+    write_all(c, resp, strlen(resp));
     return 1;
 };
 
-int handle_status(int c, const char req_buf[]);
+int handle_status(int c, const char req_buf[])
+{
+    char jobID[JOB_ID_LEN];
 
-int handle_cancel(int c, const char req_buf[]);
+    if (sscanf(req_buf, "STATUS %7s", jobID) < 1)
+    {
+        write(c, "ERR BAD_REQUEST\n", 16);
+        return 0;
+    }
+    Job *j = jobs_find(jobID);
 
-int handle_fetch(int c, const char req_buf[]);
+    if (j == NULL)
+    {
+        char *err = "ERR JOB_NOT_FOUND\n";
+        write_all(c, err, strlen(err));
+        return 0;
+    }
+
+    char response[64];
+    if (j->state == DONE)
+    {
+        snprintf(response, sizeof(response), "%s DONE %d", jobID, j->exit_code);
+    }
+    else if (j->state == TIMEOUT)
+    {
+        snprintf(response, sizeof(response), "%s KILLED TIMEOUT", jobID);
+    }
+    else if (j->state == SIGNAL)
+    {
+        snprintf(response, sizeof(response), "%s KILLED SIGNAL %d", jobID, j->exit_code - 128);
+    }
+    else
+    {
+        const char *state_str;
+
+        switch (j->state)
+        {
+        case QUEUED:
+            state_str = "QUEUED";
+            break;
+        case RUNNING:
+            state_str = "RUNNING";
+            break;
+        case CANCELLED:
+            state_str = "CANCELLED";
+            break;
+        default:
+            state_str = "UNKNOWN";
+            break;
+        }
+        snprintf(response, sizeof(response), "%s %s", jobID, state_str);
+    }
+
+    write_all(c, response, sizeof(response));
+    return 1;
+}
+
+int handle_cancel(int c, const char req_buf[])
+{
+    // todo
+}
+
+int handle_fetch(int c, const char req_buf[])
+{
+    // todo
+}

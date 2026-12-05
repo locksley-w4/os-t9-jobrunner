@@ -62,15 +62,16 @@ JOB <id> <timeout> <priority> <command>\n -- server->worker -- worker accepts an
 timeout >= 1
 priority - 0-9, default 0
 
-# 4 REPORT <id> <state> <code> <output length>\n(actual output)
+# 4 REPORT <id> <state> <exit_code> <output length>\n(actual output)
 REPORT <id> <status> <output length>\n(actual output) -- worker to server -- sends when a job finishes. Max output length 64KiB.
 
-state = DONE | TIMEOUT | SIGNAL | CANCELLED     code = exit code / signal number / 0
+state = DONE | TIMEOUT | SIGNAL | CANCELLED
+exit_code = exit code or 0 if not applicable
 
 e.g:
-- REPORT <id> DONE <code>
+- REPORT <id> DONE <exit_code>
 - REPORT <id> TIMEOUT 0
-- REPORT <id> SIGNAL <n>
+- REPORT <id> SIGNAL <exit_code>
 - REPORT <id> CANCELLED 0
 
 # 5 BYE\n
