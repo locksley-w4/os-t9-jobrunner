@@ -10,7 +10,7 @@ typedef enum
 {
     QUEUED,
     RUNNING,
-    DONE,
+    DONE, // server assumes no changes after DONE
     TIMEOUT,
     SIGNAL,
     CANCELLED,
@@ -19,6 +19,7 @@ typedef enum
 
 typedef struct
 {
+    pthread_mutex_t lock; // Protects THIS specific job's fields;
     char id[JOB_ID_LEN];
     char command[MAX_LINE];
     int timeout;
@@ -31,17 +32,17 @@ typedef struct
 
 // Creates a new job, writes its globally unique ID into id_out, and stores its details.
 // Returns 0 on success, or -1 on failure.
-int jobs_create(const char *command, int timeout, int priority, char id_out[JOB_ID_LEN]);
+int jobs_create(const char* command, int timeout, int priority, char id_out[JOB_ID_LEN]);
 
 // returns a pointer to the job with the given ID, NULL if not found
-Job *jobs_find(const char job_id[JOB_ID_LEN]);
+Job* jobs_find(const char job_id[JOB_ID_LEN]);
 
 // updates the job state through one centralized function
 void jobs_set_state(const char job_id[JOB_ID_LEN], JobState state);
 
 // stores the result of a completed job (exit code, output, etc.)
 void jobs_set_result(const char job_id[JOB_ID_LEN], JobState state, int code,
-                     const char *output, int output_len);
+    const char* output, int output_len);
 
 // checks whether a job exists
 int jobs_exists(const char job_id[JOB_ID_LEN]);

@@ -29,8 +29,9 @@ Response:
     **Max 64KiB**. Server checks and trims before sending. Prints to user without the length prefix.
 
 2) if not finished yet
-    \n
-Client sees empty message and prints locally:
+    NOT_FINISHED\n
+
+Client prints locally:    
 STDOUT: (nothing)
 STDERR: {JOB-ID} NOT FINISHED
 
@@ -56,6 +57,9 @@ K - Worker runs at most K jobs at once.
 
 # 2 CANCEL <JobID>\n
 CANCEL <JobID>   --  server tells worker to cancel a job
+Response:
+    SUCCESS\n
+    FAIL\n
 
 # 3 JOB <id> <timeout> <priority> <command>\n
 JOB <id> <timeout> <priority> <command>\n -- server->worker -- worker accepts and executes and reports
@@ -98,6 +102,9 @@ Server: ERR CANNOT_CANCEL
 
 Client: Any incorrect command usage
 Server: ERR BAD_REQUEST
+
+Server: Unable to connect to worker
+Server to client: ERR WORKER_UNREACHABLE
 
 # Server-Worker
 1) Malformed job message - ERR INVALID_JOB
