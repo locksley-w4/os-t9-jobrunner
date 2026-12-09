@@ -1,3 +1,6 @@
+/* Shared definitions: team/job IDs, message limits and formats, common job
+ * references, and declarations used by client, server, worker, and scheduler.
+ */
 #ifndef COMMON_H
 #define COMMON_H
 

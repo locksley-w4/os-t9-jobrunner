@@ -1,3 +1,6 @@
+/* Shared utilities: validate submit parameters and provide complete socket
+ * reads/writes used by the three programs.
+ */
 #include "common.h"
 
 bool validate_submit(int timeout, int priority) {

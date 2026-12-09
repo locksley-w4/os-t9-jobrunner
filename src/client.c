@@ -1,3 +1,7 @@
+/* Protocol/client (Asadbek): implement the four CLI verbs, send the agreed
+ * framed requests, print the exact required responses, and return contract
+ * exit codes. Keep parsing and wire formats aligned with docs/protocol.md.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>

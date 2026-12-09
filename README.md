@@ -32,6 +32,7 @@ team9/
 │   ├── net.h           # Provided by professor
 │   ├── shared_mem.h    # Provided by professor
 │   ├── thread.h        # Provided by professor
+│   ├── journal.h        # Provided by professor
 │   ├── shed.h          # Queue and scheduler (2)
 │   ├── shed.c          # Scheduler implementation (2)
 │   ├── jobs.h          # Job table and job-related declarations (4)
@@ -40,8 +41,7 @@ team9/
 │   ├── server.c        # Accept loop, per-client handling, SIGTERM (1, 2, 4)
 │   └── worker.c        # run_job(), timers, kill(-pid), reaper, SIGTERM (3)
 │
-│   OPTIONAL, most likely will be skipped
-├── tests/
+├── tests/  (5)
 │   ├── check.sh        # Runs the 12 test cases from §5.4 unattended
 │   ├── load8.sh        # Runs eight clients simultaneously
 │   ├── zombies.sh      # Checks for zombie processes (state Z)

@@ -1,3 +1,7 @@
+/* Scheduler API (Isfandiyor): queue jobs, register/remove workers, account
+ * for each worker's K slots, and return the next job/worker pair according
+ * to the selected scheduling policy.
+ */
 #ifndef SHED_H
 #define SHED_H
 #include "common.h"

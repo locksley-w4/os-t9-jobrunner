@@ -1,3 +1,9 @@
+/* Server integration (Asadbek, with Scheduler and Durability): accept and
+ * serve concurrent clients, validate requests, manage worker connections,
+ * dispatch jobs, process worker reports/cancels, and shut down cleanly.
+ * Startup must replay jobs.log before listening; every acknowledged job
+ * change must be journaled by the jobs layer before the reply is sent.
+ */
 #include "shed.h"
 #include "jobs.h"
 #include <stdio.h>

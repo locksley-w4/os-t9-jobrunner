@@ -1,3 +1,7 @@
+/* Scheduler and policy (Isfandiyor): implement the queued-job structure,
+ * chosen non-FIFO policy, worker slot accounting, and blocking dispatch. Keep
+ * queue/worker state synchronized and wake dispatch when either becomes ready.
+ */
 #include "shed.h"
 
 pthread_mutex_t shed_lock = PTHREAD_MUTEX_INITIALIZER;
