@@ -162,6 +162,95 @@ int jobs_set_result(const char job_id[JOB_ID_LEN], JobState state, int code,
     return 0;
 }
 
+int jobs_set_worker_fd(const char job_id[JOB_ID_LEN], int worker_fd)
+{
+    pthread_mutex_lock(&jobs_lock);
+    Job *j = find_job_locked(job_id);
+    if (j == NULL) {
+        pthread_mutex_unlock(&jobs_lock);
+        return -1;
+    }
+    pthread_mutex_lock(&j->lock);
+    j->worker_fd = worker_fd;
+    pthread_mutex_unlock(&j->lock);
+    pthread_mutex_unlock(&jobs_lock);
+    return 0;
+}
+
+int jobs_requeue_by_worker(int worker_fd, char requeued_ids[][JOB_ID_LEN], int max_ids)
+{
+    if (worker_fd < 0)
+        return 0;
+
+    pthread_mutex_lock(&jobs_lock);
+    int count = 0;
+    for (int i = 0; i < job_count; i++) {
+        Job *j = job_table[i];
+        pthread_mutex_lock(&j->lock);
+        if (j->state == RUNNING && j->worker_fd == worker_fd) {
+            j->state = QUEUED;
+            j->worker_fd = -1;
+            if (requeued_ids != NULL && count < max_ids)
+                snprintf(requeued_ids[count], JOB_ID_LEN, "%s", j->id);
+            count++;
+        }
+        pthread_mutex_unlock(&j->lock);
+    }
+    pthread_mutex_unlock(&jobs_lock);
+    return count;
+}
+
+int jobs_get_queued_ids(char ids[][JOB_ID_LEN], int max_ids)
+{
+    if (ids == NULL || max_ids <= 0)
+        return 0;
+
+    pthread_mutex_lock(&jobs_lock);
+    int count = 0;
+    for (int i = 0; i < job_count && count < max_ids; i++) {
+        Job *j = job_table[i];
+        pthread_mutex_lock(&j->lock);
+        if (j->state == QUEUED) {
+            snprintf(ids[count], JOB_ID_LEN, "%s", j->id);
+            count++;
+        }
+        pthread_mutex_unlock(&j->lock);
+    }
+    pthread_mutex_unlock(&jobs_lock);
+    return count;
+}
+
+int jobs_get_output(const char job_id[JOB_ID_LEN], char *out_buf, int max_len,
+    int *out_len, JobState *state_out)
+{
+    pthread_mutex_lock(&jobs_lock);
+    Job *j = find_job_locked(job_id);
+    if (j == NULL) {
+        pthread_mutex_unlock(&jobs_lock);
+        return -1;
+    }
+
+    pthread_mutex_lock(&j->lock);
+    if (state_out != NULL)
+        *state_out = j->state;
+    int len = (j->output_len < 0) ? 0 : (j->output_len > MAX_OUTPUT ? MAX_OUTPUT : j->output_len);
+    if (out_buf != NULL && max_len > 0) {
+        int to_copy = (len < max_len) ? len : max_len;
+        if (to_copy > 0)
+            memcpy(out_buf, j->output, (size_t)to_copy);
+        len = to_copy;
+    }
+    if (out_len != NULL)
+        *out_len = len;
+    pthread_mutex_unlock(&j->lock);
+    pthread_mutex_unlock(&jobs_lock);
+    return 0;
+}
+
+void jobs_close_journal(void)
+{
+}
+
 int jobs_exists(const char job_id[JOB_ID_LEN])
 {
     return jobs_find(job_id) != NULL;
