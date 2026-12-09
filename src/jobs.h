@@ -7,9 +7,6 @@
 
 #include "common.h"
 
-// TODO(Feruzbek) -- full implementation of job table and state management
-// implement requested interfaces and add whatever you need
-
 typedef enum
 {
     QUEUED,
@@ -29,6 +26,7 @@ typedef struct
     int timeout;
     int priority;
     char output[MAX_OUTPUT];
+    int output_len;
     JobState state;
     int exit_code;
     int worker_fd; // which worker has taken this job
