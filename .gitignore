@@ -19,6 +19,7 @@ vgcore.*
 # Logs and test artifacts
 *.log
 *.out
+/out/
 /tmp/
 /tests/out/
 /tests/tmp/
