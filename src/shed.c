@@ -198,11 +198,6 @@ WorkerJobPair shed_next(void) {
         free(best);
         break;
     }
-    
-
-    // 1. Pop next job from queue (queued_jobs--)
-    // 2. Pick a worker with free_slots > 0
-    // 3. Decrement that worker's free_slots AND free_workers right here
 
     pthread_mutex_unlock(&shed_lock);
     return result;
