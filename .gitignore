@@ -36,3 +36,7 @@ compile_commands.json
 # OS junk
 .DS_Store
 Thumbs.db
+# stray binaries copied into src/
+/src/client
+/src/server
+/src/worker
