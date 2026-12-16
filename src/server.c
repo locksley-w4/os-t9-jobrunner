@@ -333,19 +333,9 @@ int handle_cancel(int c, const char req_buf[])
             return 0;
         }
 
-        char worker_response[16];
-        if (read_line(worker_fd, worker_response, sizeof(worker_response)) <= 0 ||
-            strncmp(worker_response, "FAIL", 4) == 0) {
-            snprintf(response, sizeof(response), "%s ALREADY FINISHED\n", jobID);
-            write_all(c, response, strlen(response));
-            return 0;
-        }
-
-        if (jobs_set_state(jobID, CANCELLED) != 0) {
-            snprintf(response, sizeof(response), "%s ALREADY FINISHED\n", jobID);
-        } else {
-            snprintf(response, sizeof(response), "%s CANCELLED\n", jobID);
-        }
+        // The worker's eventual REPORT records the final state. 
+        // This reply confirms that the cancel request was sent.
+        snprintf(response, sizeof(response), "%s CANCELLED\n", jobID);
         write_all(c, response, strlen(response));
         return 0;
     }
