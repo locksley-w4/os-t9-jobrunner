@@ -34,6 +34,9 @@ int handle_status(int c, const char req_buf[]);
 int handle_cancel(int c, const char req_buf[]);
 int handle_fetch(int c, const char req_buf[]);
 
+// worker keeps one TCP connection open for its whole lifetime
+void serve_worker(int fd);
+
 int main(int argc, char* argv[])
 {
     struct sigaction sa_pipe;
@@ -78,6 +81,8 @@ int main(int argc, char* argv[])
         WorkerJobPair p = shed_next();
         if (shutting_down)
             break;
+        if (p.job_id[0] == '\0')
+            continue;
 
         Job* j = jobs_find(p.job_id);
         if (j == NULL)
@@ -98,8 +103,10 @@ int main(int argc, char* argv[])
         }
 
         if (write_all(p.worker_fd, message, strlen(message)) != 0) {
-            jobs_set_state(p.job_id, QUEUED);
-            shed_enqueue(p.job_id);
+            if (jobs_set_state(p.job_id, QUEUED) == 0) {
+                shed_worker_job_finished(p.worker_fd);
+                shed_enqueue(p.job_id);
+            }
             continue;
         }
     }
@@ -110,6 +117,43 @@ int main(int argc, char* argv[])
     close(L);
     jobs_close_journal();
     return 0;
+}
+
+void serve_worker(int fd)
+{
+    char line[MAX_LINE];
+    while (!shutting_down) {
+        int n = read_line(fd, line, sizeof(line));
+        if (n <= 0 || strcmp(line, "BYE") == 0)
+            break;
+
+        char id[JOB_ID_LEN], state[32];
+        int code, length;
+        if (sscanf(line, "REPORT %7s %31s %d %d", id, state, &code, &length) == 4 &&
+            length >= 0 && length <= MAX_OUTPUT) {
+            char *output = malloc((size_t)length + 1);
+            if (output == NULL || read_all(fd, output, length) != 0) {
+                free(output);
+                break;
+            }
+            JobState result = UNKNOWN;
+            if (strcmp(state, "DONE") == 0) result = DONE;
+            else if (strcmp(state, "TIMEOUT") == 0) result = TIMEOUT;
+            else if (strcmp(state, "SIGNAL") == 0) result = SIGNAL;
+            else if (strcmp(state, "CANCELLED") == 0) result = CANCELLED;
+            if (result != UNKNOWN)
+                jobs_set_result(id, result, code, output, length);
+            free(output);
+            shed_worker_job_finished(fd);
+        }
+    }
+
+    shed_worker_remove(fd);
+    char queued[MAX_RECOVERED_QUEUE][JOB_ID_LEN];
+    int count = jobs_requeue_by_worker(fd, queued, MAX_RECOVERED_QUEUE);
+    for (int i = 0; i < count; i++)
+        shed_enqueue(queued[i]);
+    close(fd);
 }
 
 void serve(int L)
@@ -128,6 +172,18 @@ void serve(int L)
         int n = read_line(c, header_buf, sizeof(header_buf));
         if (n <= 0) {
             close(c);
+            continue;
+        }
+
+        if (strncmp(header_buf, "HELLO ", 6) == 0) {
+            int capacity = 0;
+            if (sscanf(header_buf, "HELLO %d", &capacity) == 1 && capacity > 0) {
+                shed_worker_add(c, capacity);
+                pthread_detach(thread_start(serve_worker, c));
+            } else {
+                write_all(c, "ERR INVALID_ARGUMENT\n", 21);
+                close(c);
+            }
             continue;
         }
 

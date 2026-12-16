@@ -203,6 +203,14 @@ void handle_fetch(int argc, char *argv[])
     }
 
     int is_ready = strncmp(response_header, "READY", 5) == 0;
+    int job_not_found = strncmp(response_header, "ERR JOB_NOT_FOUND", 5) == 0;
+
+    if (job_not_found)
+    {
+        fprintf(stderr, "%s UNKNOWN", argv[4]);
+        exit(2);
+    }
+
     if (!is_ready)
     {
         fprintf(stderr, "%s NOT FINISHED", argv[4]);

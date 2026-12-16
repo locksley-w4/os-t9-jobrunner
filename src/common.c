@@ -4,7 +4,7 @@
 #include "common.h"
 
 bool validate_submit(int timeout, int priority) {
-    if(timeout < 0 || priority < 0 || priority > 9) return false;
+    if(timeout < 1 || priority < 0 || priority > 9) return false;
     return true;
 }
 
