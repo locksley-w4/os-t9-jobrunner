@@ -147,13 +147,6 @@ void handle_status(int argc, char *argv[])
         exit(1);
     }
 
-    int is_unknown = strncmp(response, "ERR JOB_NOT_FOUND", 18) == 0;
-    
-    if(is_unknown) {
-        printf("%s UNKNOWN", argv[4]);
-        exit(2);
-    }
-
     printf("%s", response);
     exit(0);
 }
@@ -210,14 +203,6 @@ void handle_fetch(int argc, char *argv[])
     }
 
     int is_ready = strncmp(response_header, "READY", 5) == 0;
-    int job_not_found = strncmp(response_header, "ERR JOB_NOT_FOUND", 5) == 0;
-
-    if (job_not_found)
-    {
-        fprintf(stderr, "%s UNKNOWN", argv[4]);
-        exit(2);
-    }
-
     if (!is_ready)
     {
         fprintf(stderr, "%s NOT FINISHED", argv[4]);

@@ -8,7 +8,6 @@
 #include <string.h>
 #include <stdio.h>
 #include <time.h>
-#include <errno.h>
 
 #define AGING_SECONDS 5
 
@@ -117,14 +116,7 @@ WorkerJobPair shed_next(void) {
     pthread_mutex_lock(&shed_lock);
     while(1) {
         while (queued_jobs == 0 || free_workers == 0) {
-            struct timespec deadline;
-            clock_gettime(CLOCK_REALTIME, &deadline);
-            deadline.tv_sec++;
-            int wait_result = pthread_cond_timedwait(&shed_cond, &shed_lock, &deadline);
-            if (wait_result == ETIMEDOUT) {
-                pthread_mutex_unlock(&shed_lock);
-                return result;
-            }
+            pthread_cond_wait(&shed_cond, &shed_lock); // waits for free worker without holding the lock
         }
 
         time_t now = time(NULL);

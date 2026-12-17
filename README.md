@@ -17,6 +17,7 @@
 3. **Worker and Limits** — Botir Baxtiyorov
 4. **Durability and Recovery** — Feruzbek Axmedov
 5. **Operations and Report** — Abror Azizov
+5. **Testing and load** — Abror Azizov
 
 ## Repository Structure
 
@@ -28,11 +29,11 @@ team9/
 ├── report.pdf          # Final report (maximum 4 pages)
 │
 ├── src/
-│   ├── common.h        # TEAM define, limits (MAX_LINE, MAX_OUT), shared types
+│   ├── common.h/c        # TEAM define, limits (MAX_LINE, MAX_OUT), shared types
 │   ├── net.h           # Provided by professor
 │   ├── shared_mem.h    # Provided by professor
 │   ├── thread.h        # Provided by professor
-│   ├── journal.h        # Provided by professor
+│   ├── journal.h       # Provided by professor
 │   ├── shed.h          # Queue and scheduler (2)
 │   ├── shed.c          # Scheduler implementation (2)
 │   ├── jobs.h          # Job table and job-related declarations (4)
@@ -41,13 +42,12 @@ team9/
 │   ├── server.c        # Accept loop, per-client handling, SIGTERM (1, 2, 4)
 │   └── worker.c        # run_job(), timers, kill(-pid), reaper, SIGTERM (3)
 │
-├── tests/  (5)
-│   ├── check.sh        # Runs the 12 test cases from §5.4 unattended
-│   ├── load8.sh        # Runs eight clients simultaneously
-│   ├── zombies.sh      # Checks for zombie processes (state Z)
-│   └── fds.sh          # Checks file descriptor counts before/after 100 jobs
+├── tests/
+│   ├── test_jobs.c          # Job table, journal, and recovery checks
+│   ├── worker_fake_server.py # Worker protocol and execution checks
+│   └── worker_fds.py        # Worker descriptor and child cleanup check
 │
 └── docs/
-    ├── protocol.md    # One-page protocol specification
-    └── trace/         # Logs and traces for the report (policy trace, actual failure)
+    ├── protocol.md          # Wire protocol specification
+    └── ... Term Project Details documents
 ```
