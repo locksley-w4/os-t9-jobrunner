@@ -121,7 +121,7 @@ void handle_submit(int argc, char *argv[])
         exit(1);
     }
 
-    printf("%s", response);
+    printf("%s\n", response);
     exit(0);
 }
 
@@ -154,7 +154,7 @@ void handle_status(int argc, char *argv[])
         exit(2);
     }
 
-    printf("%s", response);
+    printf("%s\n", response);
     exit(0);
 }
 
